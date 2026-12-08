@@ -1,9 +1,9 @@
 % !TeX program = xelatex
 \documentclass[11pt,a4paper]{article}
-\usepackage[brazil,english]{babel}
-\usepackage[a4paper,left=28mm,right=28mm,top=26mm,bottom=25mm,headheight=16pt]{geometry}
-\usepackage{amsmath,amssymb,booktabs,array,tabularx,graphicx,xcolor}
-\usepackage{caption,fancyhdr,microtype,placeins}
+\usepackage[brazil]{babel}
+\usepackage[a4paper,left=25mm,right=25mm,top=24mm,bottom=23mm,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,xcolor}
+\usepackage{caption,etoolbox,fancyhdr,microtype}
 \usepackage{hyperref}
 \definecolor{azul}{HTML}{14536C}
 \definecolor{tinta}{HTML}{172731}
@@ -16,29 +16,22 @@
   pdfsubject={Relatório final de MAE0552 — Introdução à Teoria da Informação}
 }
 \urlstyle{same}
-\captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false}
+\captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false,hypcap=false,skip=4pt}
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\sffamily\color{cinza} MAE0552 \enspace $\cdot$ \enspace IME--USP}
 \fancyhead[R]{\small\sffamily\color{cinza} Compressão é previsão}
 \fancyfoot[C]{\small\sffamily\thepage}
 \renewcommand{\headrulewidth}{0.35pt}
-\renewcommand{\topfraction}{0.88}
-\renewcommand{\bottomfraction}{0.61}
-\renewcommand{\textfraction}{0.10}
-\renewcommand{\floatpagefraction}{0.72}
-\setlength{\parskip}{0.24em}
+\setlength{\parskip}{0.32em}
 \setlength{\emergencystretch}{1.8em}
-\setcounter{tocdepth}{1}
-\newcommand{\fonte}[1]{\par\smallskip{\footnotesize\color{cinza}#1\par}}
+
 \newcommand{\matricula}[1]{}
 \IfFileExists{matriculas.tex}{\input{matriculas.tex}}{}
 \newcommand{\DKL}{D_{\mathrm{KL}}}
-\newcommand{\CE}{\widehat H}
 \newcommand{\repo}{https://github.com/peo5/char-transformer-compression}
 \newcommand{\revisao}{75531aa7092dd7aa0e8b30bc442466169ac3985d}
-\newcommand{\evidencia}[2]{\href{\repo/blob/\revisao/#1}{#2}}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.09}
 
 \begin{document}
 \selectlanguage{brazil}
@@ -72,35 +65,25 @@ Pedro Matheus Simões Ferreira\matricula{e}\par}
 \end{titlepage}
 \hypersetup{pageanchor=true}
 
-\begingroup\small
-\section*{Resumo}
-\pdfbookmark[1]{Resumo}{resumo}
-Treinamos seis transformers de caractere do zero para investigar a relação entre previsão probabilística e compressão sem perdas. Usamos corpus normalizados da Wikipédia em português e inglês, com 49 símbolos e 10 milhões de caracteres de teste por língua. A entropia cruzada, medida em bits por caractere, estima o comprimento que um codificador aritmético pode atingir com as probabilidades do modelo. Com pesos compartilhados, o modelo de 10 milhões de parâmetros atingiu 1,523 bpc em português e 1,559 em inglês, taxas 30,9\% e 28,7\% menores que as obtidas pelo \texttt{xz -9e}. Em um experimento separado sobre o primeiro milhão de caracteres de cada teste, as seis configurações recuperaram exatamente a entrada normalizada e produziram arquivos até 0,019 bpc acima do comprimento ideal para suas probabilidades quantizadas. Trocar a língua do modelo elevou a perda de modo assimétrico. Incluir o envio dos pesos elevou o custo estimado do modelo de 10 milhões para cerca de 33,5 bpc no teste. Os resultados mostram como a qualidade das probabilidades determina o custo variável do código e como a informação que o receptor precisa receber altera a comparação entre métodos.
 
-\par\smallskip\noindent\textbf{Palavras-chave} \quad Entropia cruzada. Codificação aritmética. Modelos de linguagem. Comprimento de descrição.
-
-\vspace{0.65em}
-\begin{otherlanguage}{english}
-\section*{Abstract}
-\pdfbookmark[1]{Abstract}{abstract}
-We trained six character-level transformers from scratch to examine the relationship between probabilistic prediction and lossless compression. The normalized Portuguese and English Wikipedia corpora use a common 49-symbol alphabet, with 10 million test characters per language. With shared weights, the 10-million-parameter models reached 1.523 and 1.559 bits per character, respectively, 30.9\% and 28.7\% below the rates of \texttt{xz -9e}. In a separate coding experiment using the first million characters of each test file, all six configurations recovered the normalized input exactly. The files stayed within 0.019 bits per character of the ideal lengths derived from the quantized probabilities. Cross-language evaluation incurred asymmetric penalties. Sending the 10-million-parameter model's weights with the test data raised its estimated total cost to about 33.5 bits per character. The experiments distinguish the predictive component of coding cost from the cost of making the model available to the decoder.
-\end{otherlanguage}
-
-\smallskip
-\tableofcontents
-\endgroup
+\input{secoes/01-pergunta-e-fundamentos}
 \clearpage
-\input{secoes/01-fundamentos}
-\input{secoes/02-metodo}
-\input{secoes/03-resultados}
-\input{secoes/04-discussao}
-
-\FloatBarrier
+\input{secoes/02-dados-e-metodo}
+\clearpage
+\input{secoes/03-compressao}
+\clearpage
+\input{secoes/04-idioma}
+\clearpage
+\input{secoes/05-custo-e-conclusao}
+\clearpage
 \phantomsection
-\addcontentsline{toc}{section}{Referências}
+\pdfbookmark[1]{Referências}{referencias}
+\begingroup
+\small
+\raggedright
+\setlength{\parskip}{0pt}
+\apptocmd{\thebibliography}{\setlength{\itemsep}{0.18em}}{}{}
 \bibliographystyle{plain}
 \bibliography{referencias}
-\FloatBarrier
-\appendix
-\input{secoes/05-apendice}
+\endgroup
 \end{document}

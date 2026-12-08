@@ -133,6 +133,47 @@ def amortization(description, compressors):
     save(fig, "amortizacao")
 
 
+
+def context_summary(evaluation):
+    fig, axes = plt.subplots(1, 2, figsize=(7.3, 1.60), sharey=True, layout="constrained")
+    for ax, (lang, language) in zip(axes, LANGUAGES.items()):
+        for size in SIZES:
+            row = evaluation[f"{lang}_{size}_on_{lang}"]
+            ax.plot(range(1, 257), row["bpc_by_position"], STYLES[size],
+                    color=COLORS[lang], linewidth=1.4, label=size.replace(".", ","))
+        ax.set(title=language, xscale="log")
+        ax.set_xticks([1, 4, 16, 64, 256], labels=["1", "4", "16", "64", "256"])
+        ax.tick_params(labelsize=8.5, length=2.5)
+    axes[0].set_ylabel("Bits por caractere", fontsize=9)
+    axes[0].yaxis.set_major_formatter(FuncFormatter(decimal))
+    axes[1].legend(loc="upper right", ncol=3, fontsize=8, handletextpad=0.4, columnspacing=0.85)
+    fig.supxlabel("Caracteres de contexto", fontsize=9)
+    save(fig, "contexto-resumo")
+
+
+def classification_summary(results):
+    fig, ax = plt.subplots(figsize=(7.3, 1.62), layout="constrained")
+    for (lang, language), style in zip(LANGUAGES.items(), ("-", "--")):
+        other = "en" if lang == "pt" else "pt"
+        result = results[f"10M_{lang}_vs_{other}"]
+        error = result["error_by_n"]
+        ax.plot(range(1, 257), error, style, color=COLORS[lang], lw=1.5, label=language)
+        for key in ("0.1", "0.01"):
+            position = result["eps"][key]["n_measured"]
+            if position is not None:
+                ax.plot(position, error[position - 1], "o", ms=3.7, color=COLORS[lang])
+    for threshold in (0.1, 0.01):
+        ax.axhline(threshold, linestyle=":", color=NEUTRAL, lw=0.85)
+    ax.set(xscale="log", yscale="log", xlim=(1, 256), ylim=(0.0047, 1),
+           xlabel="Caracteres-alvo no trecho", ylabel="Taxa de erro")
+    ax.set_xticks([1, 4, 16, 64, 256], labels=["1", "4", "16", "64", "256"])
+    ax.set_yticks([0.005, 0.01, 0.1, 1])
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{100 * value:g}".replace(".", ",") + "%"))
+    ax.tick_params(labelsize=8.5, length=2.5)
+    ax.legend(loc="upper right", ncol=2, fontsize=8.5)
+    save(fig, "identificacao-resumo")
+
+
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     evaluation = load_json(RESULTS / "runs/eval/summary.json")
@@ -142,7 +183,10 @@ def main():
     rates(evaluation, compressors)
     context(evaluation, ngrams)
     learning()
-    classification(load_json(RESULTS / "runs/lid.json"))
+    language_results = load_json(RESULTS / "runs/lid.json")
+    classification(language_results)
+    context_summary(evaluation)
+    classification_summary(language_results)
     amortization(load_json(RESULTS / "mdl.json"), compressors)
 
 

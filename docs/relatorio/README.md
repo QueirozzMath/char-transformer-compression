@@ -4,6 +4,8 @@
 
 [PDF para leitura](relatorio.pdf) · [Documento principal](main.tex) · [Seções](secoes/) · [Referências](referencias.bib)
 
+O relatório tem cinco páginas de texto, além de capa e referências. Os dois gráficos documentam o efeito do tamanho do contexto e a taxa de erro de identificação de língua por comprimento do trecho.
+
 ## Compilação
 
 Use XeLaTeX com BibTeX. Com TeX Live e Latexmk instalados, rode na pasta `docs/relatorio/`:
@@ -22,4 +24,4 @@ A partir da raiz do repositório, com Matplotlib instalado:
 python3 docs/relatorio/gerar_figuras.py
 ```
 
-O script lê os resultados versionados e os pontos suplementares registrados em [dados da apresentação](../dados/apresentacao_ngram.json). A versão pública da capa apresenta os nomes dos integrantes. A diagramação aceita um arquivo local opcional `matriculas.tex` para as matrículas na versão de entrega da disciplina.
+O script lê a [avaliação por posição](../../results/runs/eval/summary.json), os [erros de identificação](../../results/runs/lid.json) e os demais resultados versionados. As figuras complementares também usam os [valores da apresentação](../dados/apresentacao_ngram.json). A versão pública da capa apresenta os nomes dos integrantes. A diagramação aceita um arquivo local opcional `matriculas.tex` para as matrículas na versão de entrega da disciplina.

@@ -4,7 +4,7 @@
 
 Se o próximo caractere era provável, quantos bits precisamos para registrá-lo? Treinamos seis transformers de caractere do zero na Wikipédia em português e inglês. Medimos quanto custa representar texto com as probabilidades aprendidas, geramos arquivos com um codificador aritmético e verificamos se a descompressão recupera o texto normalizado.
 
-[Relatório final em PDF](docs/relatorio/relatorio.pdf) · [Fontes LaTeX](docs/relatorio/) · [Resultados completos](RESULTS.md) · [Reprodução](docs/07-reproducao.md)
+[Relatório final em PDF (5 páginas de texto)](docs/relatorio/relatorio.pdf) · [Fontes LaTeX](docs/relatorio/) · [Resultados completos](RESULTS.md) · [Reprodução](docs/07-reproducao.md)
 
 ## Pergunta e métrica
 
