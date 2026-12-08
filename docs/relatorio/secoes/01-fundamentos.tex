@@ -1,0 +1,48 @@
+\section{Introdução}
+
+Depois do trecho \emph{américa do s}, a letra \emph{u} é uma continuação plausível. Se emissor e receptor usam o mesmo modelo, ambos podem atribuir grande parte do espaço de código a essa continuação antes de o emissor revelar o próximo símbolo. Uma letra inesperada continua sendo possível, mas custa mais bits. A ligação entre previsibilidade e redundância aparece nos experimentos de Shannon com inglês impresso \cite{shannon1951} e foi explorada por Delétang et al. \cite{deletang2024} com modelos de linguagem de grande escala.
+
+Neste projeto, construímos e treinamos modelos pequenos, com o caractere como unidade de previsão. Começamos com duas perguntas experimentais. Quanto a perda preditiva em texto separado do treino se aproxima da taxa dos compressores convencionais? Quanto dessa perda reaparece no tamanho de um arquivo que pode ser decodificado? Em seguida, usamos a mesma unidade para medir a penalidade de trocar de língua e para considerar a informação que o receptor precisa receber antes de decodificar. O português e o inglês usam o mesmo alfabeto normalizado, o que permite aplicar os dois modelos a ambos os testes.
+
+\section{De uma probabilidade a um comprimento}
+\label{sec:fundamentos}
+
+\subsection{Surpresa, entropia e informação de contexto}
+
+Se um evento de probabilidade $p$ acabou de ocorrer, sua autoinformação é $-\log_2 p$ bits. Um evento certo custa zero nessa escala, um evento equiprovável entre duas opções custa um bit, e um evento com probabilidade $1/8$ custa três. A entropia $H(P)=\mathbb E_P[-\log_2 P(X)]$ é a surpresa média sob a distribuição da fonte $P$. Pelo teorema de codificação de fonte, ela é o limite de referência do comprimento esperado para codificação sem perdas. Codificar blocos permite aproximar o limite por símbolo \cite{shannon1948,mackay2003}. Para um alfabeto de 49 símbolos, a distribuição uniforme tem entropia $\log_2 49\approx5{,}615$ bpc. Um código independente de largura fixa exigiria 6 bits por símbolo, pois $2^5<49<2^6$.
+
+Se $C$ representa o contexto anterior ao símbolo $X$, o custo ideal esperado com esse contexto é $H(X\mid C)$. A redução $H(X)-H(X\mid C)=I(X;C)$ é a informação mútua entre o alvo e o contexto. A regra da cadeia também permite calcular entropia condicional pela diferença entre as entropias de blocos de tamanhos $k+1$ e $k$. Essa é a base da análise por n-gramas. As quantidades populacionais descrevem a fonte. As curvas do experimento usam contagens finitas ou modelos ajustados.
+
+\subsection{Entropia cruzada e custo de um modelo imperfeito}
+
+O codificador conhece o modelo $Q$, enquanto o texto provém de uma fonte $P$. Se todo evento de probabilidade positiva sob $P$ também recebe probabilidade positiva sob $Q$, vale
+\begin{equation}
+\underbrace{\mathbb E_{X\sim P}[-\log_2 Q(X)]}_{H(P,Q)}
+=\underbrace{\mathbb E_{X\sim P}[-\log_2 P(X)]}_{H(P)}
++\underbrace{\mathbb E_{X\sim P}\!\left[\log_2\frac{P(X)}{Q(X)}\right]}_{\DKL(P\Vert Q)}.
+\label{eq:kl}
+\end{equation}
+A identidade vem de somar e subtrair $-\log_2 P(X)$ dentro da média. A divergência KL é não negativa, então probabilidades inadequadas adicionam custo à referência da fonte. A mesma identidade vale para cada contexto, com a média final feita sobre os contextos que realmente ocorrem. Esse é o mecanismo pelo qual a perda cresce quando o texto vem de outra distribuição.
+
+\subsection{Por que a perda vezes \texorpdfstring{$N$}{N} dá o tamanho ideal}
+
+Considere alvos $x_1,\dots,x_N$. No passo $i$, o transformer fornece $q_i(x)=Q(x\mid c_i)$ para todos os símbolos, onde $c_i$ contém apenas o contexto que emissor e receptor conseguem reconstruir. Por exemplo, atribuir 90\% ao símbolo que aparece contribui com $-\log_2 0{,}9\approx0{,}152$ bit. Se aparece um símbolo ao qual o modelo deu 10\%, a contribuição é $3{,}322$ bits. O modelo é avaliado pela probabilidade que atribuiu ao resultado efetivo, inclusive quando sua aposta principal estava errada.
+
+Dado o protocolo de início de contexto, a regra do produto dá $Q(x_{1:N})=\prod_{i=1}^N q_i(x_i)$. O logaritmo converte o produto em soma.
+\begin{align}
+L_{\mathrm{ideal}}
+&=-\log_2 Q(x_{1:N})
+=\sum_{i=1}^N-\log_2 q_i(x_i),\\
+\CE_N
+&=\frac{1}{N}\sum_{i=1}^N-\log_2 q_i(x_i)
+\quad\Longrightarrow\quad
+L_{\mathrm{ideal}}=N\,\CE_N .
+\label{eq:loss}
+\end{align}
+A perda $\CE_N$ é uma média empírica, em \textbf{bits por caractere}, e $L_{\mathrm{ideal}}$ é um total, em \textbf{bits}. O PyTorch calcula a entropia cruzada com logaritmo natural. A mudança de base $-\log_2 q=-\ln q/\ln 2$ converte nats em bits no código. Para um arquivo real de $B$ bytes, a medida correspondente é $8B/N$. Ela se aproxima de $\CE_N$ quando o codificador usa a mesma sequência de distribuições, consideradas a precisão finita e a estrutura do arquivo. Para estimar a diferença entre teoria e arquivo, comparamos as duas taxas sobre os mesmos alvos, com as mesmas probabilidades quantizadas.
+
+\subsection{Como o codificador acumula frações de bit}
+
+A codificação aritmética representa a sequência por um intervalo \cite{witten1987}. Começa em $[0,1)$, reparte o intervalo proporcionalmente às probabilidades do primeiro símbolo e retém o subintervalo do símbolo observado. A cada passo repete a operação dentro do intervalo que restou. Assim, a largura depois de $N$ passos é $\prod_i q_i(x_i)$.
+
+Por exemplo, se $q(a)=0{,}75$ e $q(b)=0{,}25$ nas duas etapas, a sequência \texttt{ab} leva de $[0,1)$ para $[0,0{,}75)$ e depois para $[0{,}5625,0{,}75)$. A largura final é $0{,}1875$, correspondente a $2{,}415$ bits ideais. O prefixo binário \texttt{101} representa o intervalo $[0{,}625,0{,}75)$, inteiramente dentro do intervalo final. Dado o comprimento do texto, o decodificador localiza esse intervalo na primeira partição, recupera \texttt{a} e repete a partição para recuperar \texttt{b}. As frações de bit medem reduções de largura, e os bits efetivamente emitidos representam a sequência inteira. Na implementação, registradores inteiros e renormalização permitem emitir bits à medida que ficam determinados.
